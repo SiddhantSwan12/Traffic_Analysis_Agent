@@ -153,13 +153,11 @@ def infer_gates(df: pd.DataFrame, min_travel_m: float = 25.0,
 
     # Only endpoints on the image border define approaches.
     pts_all = np.vstack([ep[["x0", "y0"]].to_numpy(), ep[["x1", "y1"]].to_numpy()])
-    kind_all = np.r_[np.zeros(len(ep), int), np.ones(len(ep), int)]
     edge_all = np.r_[ep["on_edge_in"].to_numpy(), ep["on_edge_out"].to_numpy()]
     sel = np.flatnonzero(edge_all)
     if sel.size < min_tracks:
         return [], ep
     pts = pts_all[sel]
-    kind = kind_all[sel]
     lab_sel = _cluster_points(pts, cluster_m)
     lab = np.full(len(pts_all), -1, int)
     lab[sel] = lab_sel

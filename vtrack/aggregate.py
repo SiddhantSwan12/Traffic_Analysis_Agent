@@ -14,7 +14,6 @@ Covers the six areas the brief names:
 """
 from __future__ import annotations
 
-import math
 
 import numpy as np
 import pandas as pd
@@ -231,7 +230,7 @@ def queue_lengths(df: pd.DataFrame, net, fps: float, gate_name: str,
     if gate is None:
         return pd.DataFrame()
     line = None
-    for (o, d), c in net.corridors.items():
+    for (o, _), c in net.corridors.items():
         if o == gate_name:
             line = c
             break

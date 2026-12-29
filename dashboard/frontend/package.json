@@ -8,10 +8,12 @@
     "build": "next build",
     "start": "next start -p 3000"
   },
-  "overrides": { "postcss": "8.5.31" },
+  "overrides": {
+    "postcss": "8.5.31"
+  },
   "dependencies": {
     "leaflet": "1.9.4",
-    "next": "15.5.28",
+    "next": "^15.5.31",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-leaflet": "5.0.0",

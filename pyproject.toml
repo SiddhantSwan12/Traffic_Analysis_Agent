@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "B", "S"]
+ignore = ["B905", "S603"]  # S603: every command here is a fixed list, never a shell string
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S108"]

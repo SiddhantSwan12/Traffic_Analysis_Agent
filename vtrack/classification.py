@@ -178,5 +178,6 @@ def classify_all(df: pd.DataFrame, cal, W: int, H: int, cfg) -> pd.DataFrame:
         rows[tid] = classify_track(g, cal, W, H, cfg)
     out = pd.DataFrame.from_dict(rows, orient="index")
     out.index.name = "track_id"
-    assert set(out["final_mode"]) <= set(MODES), "classifier emitted an unknown mode"
+    if not set(out["final_mode"]) <= set(MODES):
+        raise ValueError("classifier emitted an unknown mode")
     return out
