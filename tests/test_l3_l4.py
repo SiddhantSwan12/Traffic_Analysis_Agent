@@ -149,7 +149,6 @@ def test_network():
 
     # This is the defect real data exposed: without the image-border cordon,
     # mid-scene track starts invent approaches. 22 appeared on the real clip.
-    extra = df[df["track_id"] == 999]
     mid = _leg(999, [(10.0, 55.0), (40.0, 58.0)], 0, seed=7)
     N2 = net.build(pd.concat([df, mid], ignore_index=True), GEO, frame_wh=(W, H))
     check("a mid-scene track start does NOT create an approach",

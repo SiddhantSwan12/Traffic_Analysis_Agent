@@ -145,7 +145,7 @@ def _stats_by_mode(df: pd.DataFrame, agg: pd.DataFrame) -> dict:
         sub = sub[~sub["parked"]]
         if sub.empty:
             continue
-        def q(col, f):
+        def q(col, f, sub=sub):
             v = sub[col].to_numpy()
             v = v[np.isfinite(v)]
             return round(float(f(v)), 2) if v.size else None
@@ -212,10 +212,9 @@ def save(df: pd.DataFrame, report: dict, cal, paths: dict, write_csv=True):
     cols = [c for c in L2_COLUMNS if c in df.columns]
     out = df[cols].sort_values(["frame", "display_id"])
     out = out.rename(columns={"conf": "detection_confidence"})
-    try:
-        out.to_parquet(paths["final"], index=False)
-    except Exception:
-        pass
+    # Let a failed write stop the run. Ignoring it left the previous run's table in
+    # place, and the dashboard served that as the new result.
+    out.to_parquet(paths["final"], index=False)
     if write_csv:
         out.to_csv(paths["csv"], index=False, float_format="%.4f",
                    na_rep="")            # empty, not 0 - unknown is not zero

@@ -1,0 +1,305 @@
+{
+ "seeds": 4,
+ "results": {
+  "full": {
+   "overall": {
+    "HOTA": 0.798,
+    "DetA": 0.798,
+    "AssA": 0.797,
+    "IDF1": 0.931,
+    "MOTA": 0.879,
+    "id_switches": 1.85
+   },
+   "crossing": {
+    "HOTA": 0.812,
+    "DetA": 0.814,
+    "AssA": 0.809,
+    "IDF1": 0.95,
+    "MOTA": 0.912,
+    "id_switches": 2.5
+   },
+   "occlusion": {
+    "HOTA": 0.852,
+    "DetA": 0.855,
+    "AssA": 0.849,
+    "IDF1": 0.955,
+    "MOTA": 0.927,
+    "id_switches": 0.25
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.852,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.821,
+    "DetA": 0.82,
+    "AssA": 0.821,
+    "IDF1": 0.957,
+    "MOTA": 0.917,
+    "id_switches": 5.5
+   },
+   "clutter": {
+    "HOTA": 0.653,
+    "DetA": 0.651,
+    "AssA": 0.655,
+    "IDF1": 0.826,
+    "MOTA": 0.704,
+    "id_switches": 1.0
+   }
+  },
+  "no appearance": {
+   "overall": {
+    "HOTA": 0.793,
+    "DetA": 0.798,
+    "AssA": 0.789,
+    "IDF1": 0.923,
+    "MOTA": 0.878,
+    "id_switches": 3.4
+   },
+   "crossing": {
+    "HOTA": 0.807,
+    "DetA": 0.814,
+    "AssA": 0.801,
+    "IDF1": 0.944,
+    "MOTA": 0.911,
+    "id_switches": 6.5
+   },
+   "occlusion": {
+    "HOTA": 0.849,
+    "DetA": 0.855,
+    "AssA": 0.843,
+    "IDF1": 0.948,
+    "MOTA": 0.927,
+    "id_switches": 0.5
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.852,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.805,
+    "DetA": 0.817,
+    "AssA": 0.794,
+    "IDF1": 0.931,
+    "MOTA": 0.915,
+    "id_switches": 9.5
+   },
+   "clutter": {
+    "HOTA": 0.654,
+    "DetA": 0.652,
+    "AssA": 0.657,
+    "IDF1": 0.827,
+    "MOTA": 0.705,
+    "id_switches": 0.5
+   }
+  },
+  "no camera compensation": {
+   "overall": {
+    "HOTA": 0.787,
+    "DetA": 0.793,
+    "AssA": 0.782,
+    "IDF1": 0.921,
+    "MOTA": 0.878,
+    "id_switches": 1.9
+   },
+   "crossing": {
+    "HOTA": 0.812,
+    "DetA": 0.814,
+    "AssA": 0.809,
+    "IDF1": 0.95,
+    "MOTA": 0.912,
+    "id_switches": 2.5
+   },
+   "occlusion": {
+    "HOTA": 0.852,
+    "DetA": 0.855,
+    "AssA": 0.849,
+    "IDF1": 0.955,
+    "MOTA": 0.927,
+    "id_switches": 0.25
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.851,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.768,
+    "DetA": 0.792,
+    "AssA": 0.746,
+    "IDF1": 0.91,
+    "MOTA": 0.912,
+    "id_switches": 5.75
+   },
+   "clutter": {
+    "HOTA": 0.653,
+    "DetA": 0.651,
+    "AssA": 0.655,
+    "IDF1": 0.826,
+    "MOTA": 0.704,
+    "id_switches": 1.0
+   }
+  },
+  "no weak detections": {
+   "overall": {
+    "HOTA": 0.785,
+    "DetA": 0.787,
+    "AssA": 0.784,
+    "IDF1": 0.919,
+    "MOTA": 0.866,
+    "id_switches": 1.1
+   },
+   "crossing": {
+    "HOTA": 0.811,
+    "DetA": 0.812,
+    "AssA": 0.81,
+    "IDF1": 0.949,
+    "MOTA": 0.91,
+    "id_switches": 1.5
+   },
+   "occlusion": {
+    "HOTA": 0.848,
+    "DetA": 0.855,
+    "AssA": 0.841,
+    "IDF1": 0.947,
+    "MOTA": 0.927,
+    "id_switches": 0.5
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.852,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.82,
+    "DetA": 0.819,
+    "AssA": 0.821,
+    "IDF1": 0.956,
+    "MOTA": 0.916,
+    "id_switches": 2.0
+   },
+   "clutter": {
+    "HOTA": 0.595,
+    "DetA": 0.595,
+    "AssA": 0.594,
+    "IDF1": 0.779,
+    "MOTA": 0.642,
+    "id_switches": 1.5
+   }
+  },
+  "no re-identification": {
+   "overall": {
+    "HOTA": 0.796,
+    "DetA": 0.798,
+    "AssA": 0.794,
+    "IDF1": 0.928,
+    "MOTA": 0.879,
+    "id_switches": 1.95
+   },
+   "crossing": {
+    "HOTA": 0.812,
+    "DetA": 0.814,
+    "AssA": 0.809,
+    "IDF1": 0.95,
+    "MOTA": 0.912,
+    "id_switches": 2.5
+   },
+   "occlusion": {
+    "HOTA": 0.844,
+    "DetA": 0.855,
+    "AssA": 0.833,
+    "IDF1": 0.94,
+    "MOTA": 0.927,
+    "id_switches": 0.75
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.852,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.821,
+    "DetA": 0.82,
+    "AssA": 0.821,
+    "IDF1": 0.957,
+    "MOTA": 0.917,
+    "id_switches": 5.5
+   },
+   "clutter": {
+    "HOTA": 0.653,
+    "DetA": 0.651,
+    "AssA": 0.655,
+    "IDF1": 0.826,
+    "MOTA": 0.704,
+    "id_switches": 1.0
+   }
+  },
+  "IoU + Kalman only": {
+   "overall": {
+    "HOTA": 0.74,
+    "DetA": 0.78,
+    "AssA": 0.71,
+    "IDF1": 0.854,
+    "MOTA": 0.86,
+    "id_switches": 13.1
+   },
+   "crossing": {
+    "HOTA": 0.811,
+    "DetA": 0.812,
+    "AssA": 0.809,
+    "IDF1": 0.948,
+    "MOTA": 0.909,
+    "id_switches": 5.5
+   },
+   "occlusion": {
+    "HOTA": 0.84,
+    "DetA": 0.855,
+    "AssA": 0.826,
+    "IDF1": 0.934,
+    "MOTA": 0.927,
+    "id_switches": 1.0
+   },
+   "queue": {
+    "HOTA": 0.851,
+    "DetA": 0.851,
+    "AssA": 0.851,
+    "IDF1": 0.966,
+    "MOTA": 0.934,
+    "id_switches": 0.0
+   },
+   "gimbal": {
+    "HOTA": 0.6,
+    "DetA": 0.783,
+    "AssA": 0.463,
+    "IDF1": 0.64,
+    "MOTA": 0.885,
+    "id_switches": 58.25
+   },
+   "clutter": {
+    "HOTA": 0.597,
+    "DetA": 0.596,
+    "AssA": 0.598,
+    "IDF1": 0.782,
+    "MOTA": 0.643,
+    "id_switches": 0.75
+   }
+  }
+ }
+}

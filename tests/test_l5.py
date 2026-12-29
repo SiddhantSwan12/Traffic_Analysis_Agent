@@ -141,7 +141,7 @@ def _stream(tids, times, speed=11.0):
 def test_signal():
     print("\n[signal inference]")
     # A REGULAR 60 s cycle: 30 s of discharge at 2 s headways, then 30 s red.
-    times, tid, t = [], 700, 0.0
+    times, tid = [], 700
     ids = []
     for cycle in range(7):
         base = cycle * 60.0

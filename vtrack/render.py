@@ -19,24 +19,25 @@ def ffmpeg_exe() -> str:
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
+    except (ImportError, RuntimeError):
         exe = shutil.which("ffmpeg")
         if exe:
             return exe
-        raise RuntimeError("ffmpeg not found - run: pip install imageio-ffmpeg")
+        raise RuntimeError("ffmpeg not found - run: pip install imageio-ffmpeg") from None
 
 
 def pick_encoder(requested: str, exe: str) -> str:
     if requested != "auto":
         return requested
+    # Encode one frame rather than read the encoder list: most ffmpeg builds list
+    # nvenc on machines that have no NVIDIA card, and the render then fails.
     try:
-        out = subprocess.run([exe, "-hide_banner", "-encoders"],
-                             capture_output=True, text=True, timeout=30).stdout
-        if "h264_nvenc" in out:
-            return "h264_nvenc"
-    except Exception:
-        pass
-    return "libx264"
+        probe = subprocess.run([exe, "-loglevel", "error", "-f", "lavfi", "-i", "color=s=256x256",
+                                "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"],
+                               capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return "libx264"
+    return "h264_nvenc" if probe.returncode == 0 else "libx264"
 
 
 class VideoPipe:
@@ -53,17 +54,22 @@ class VideoPipe:
                "-s", f"{w}x{h}", "-r", f"{fps}", "-i", "-",
                "-an", "-c:v", enc, *quality,
                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(path)]
-        self.encoder = enc
+        self.encoder, self.path = enc, path
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     def write(self, frame):
-        self.proc.stdin.write(frame.tobytes())
+        try:
+            self.proc.stdin.write(frame.tobytes())
+        except BrokenPipeError:                  # ffmpeg stopped; close() reports why
+            self.close()
 
     def close(self):
         try:
             self.proc.stdin.close()
-        finally:
-            self.proc.wait()
+        except BrokenPipeError:
+            pass
+        if self.proc.wait() != 0:
+            raise RuntimeError(f"ffmpeg ({self.encoder}) failed while writing {self.path}")
 
 
 def id_color(i: int):

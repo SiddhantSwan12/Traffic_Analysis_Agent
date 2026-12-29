@@ -12,7 +12,7 @@ class DetectCfg:
     #   mshamrai/yolov8x-visdrone   - slowest, strongest
     #   dronefreak/visdrone-yolov11m- newer backbone, worth trying
     model: str = "mshamrai/yolov8m-visdrone"
-    device: str = "cuda:0"
+    device: str = "auto"      # auto | cuda:0 | mps | cpu
     half: bool = True
 
     # Tiled inference. Objects are 11-70 px at 70 m AGL, so a single full-frame

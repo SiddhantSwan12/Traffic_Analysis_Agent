@@ -18,7 +18,7 @@ import pandas as pd
 
 from vtrack.config import Config
 from vtrack import kinematics as kin
-from vtrack.calibration import GroundPlaneCalibration, RowScaleCalibration, describe
+from vtrack.calibration import GroundPlaneCalibration, RowScaleCalibration
 from vtrack.classification import classify_track
 from vtrack.taxonomy import MODES
 

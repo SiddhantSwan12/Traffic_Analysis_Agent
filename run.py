@@ -123,7 +123,7 @@ def stage_detect_track(cfg, reader, det_cache: pd.DataFrame | None):
 
     det_rows, trk_rows = [], []
     prog = Progress(len(range(0, reader.n, cfg.detect.stride)),
-                    "detect+track" if det is None or True else "track")
+                    "track" if det is None else "detect+track")
 
     for k, (fi, frame) in enumerate(reader):
         if det is not None:
@@ -176,19 +176,13 @@ def stage_detect_track(cfg, reader, det_cache: pd.DataFrame | None):
 
 def load_table(path: Path) -> pd.DataFrame | None:
     if path.exists():
-        try:
-            return pd.read_parquet(path)
-        except Exception:
-            pass
+        return pd.read_parquet(path)
     csv = path.with_suffix(".csv")
     return pd.read_csv(csv) if csv.exists() else None
 
 
 def save_table(df: pd.DataFrame, path: Path):
-    try:
-        df.to_parquet(path, index=False)
-    except Exception:
-        df.to_csv(path.with_suffix(".csv"), index=False)
+    df.to_parquet(path, index=False)
 
 
 # ---------------------------------------------------------------------- main

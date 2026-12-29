@@ -1,0 +1,7 @@
+# Only needed to run YOLO on new footage.
+# On an NVIDIA card install torch first; the README says which index to use.
+-r requirements.txt
+torch>=2.6
+torchvision>=0.21
+ultralytics>=8.3
+huggingface_hub>=0.25

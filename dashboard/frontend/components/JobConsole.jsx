@@ -48,9 +48,9 @@ export default function JobConsole() {
     if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
   }, [lines]);
 
-  const run = (args) => {
+  const run = (job) => {
     if (wsRef.current && wsRef.current.readyState === 1) {
-      wsRef.current.send(JSON.stringify({ type: "run", args }));
+      wsRef.current.send(JSON.stringify({ type: "run", job }));
     }
   };
 
@@ -69,17 +69,13 @@ export default function JobConsole() {
         <div className="picker">
           <button
             disabled={busy}
-            onClick={() => run(["--video", "Dataset_Video/Intersection_1080p.MP4",
-                                "--preview", "20", "--no-render",
-                                "--outdir", "output/_jobs"])}
+            onClick={() => run("preview")}
           >
             20 s preview
           </button>
           <button
             disabled={busy}
-            onClick={() => run(["--video", "Dataset_Video/Intersection_1080p.MP4",
-                                "--from-tracks", "--no-render",
-                                "--outdir", "output/_jobs"])}
+            onClick={() => run("analytics")}
           >
             re-run analytics
           </button>

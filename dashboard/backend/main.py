@@ -11,34 +11,28 @@ genuinely server-push, because the client cannot know when a stage finishes.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import mimetypes
 import re
-import subprocess
 import sys
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from store import Store, ROOT, IDX_MODE          # noqa: E402
-
-app = FastAPI(title="FlytBase Traffic Insight API")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
-)
+from jobs import JobRunner, allowed_origins, origin_allowed  # noqa: E402
+from store import Store, IDX_MODE                 # noqa: E402
 
 STORE = Store()
 
 
-@app.on_event("startup")
-def _startup():
+@asynccontextmanager
+async def lifespan(_: FastAPI):
     t0 = time.time()
     try:
         STORE.load()
@@ -48,6 +42,17 @@ def _startup():
     except Exception as e:                        # keep the API up to report why
         STORE.error = f"{type(e).__name__}: {e}"
         print(f"[store] FAILED: {STORE.error}")
+    yield
+    await RUNNER.stop()
+
+
+app = FastAPI(title="FlytBase Traffic Insight API", lifespan=lifespan)
+# The API is meant for this machine only. Checking Host stops DNS rebinding, where
+# a website points its own domain at 127.0.0.1 to get around the same-origin rule.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+app.add_middleware(
+    CORSMiddleware, allow_origins=sorted(allowed_origins()), allow_methods=["GET"],
+)
 
 
 def _guard():
@@ -73,7 +78,7 @@ def meta():
 
 
 # ---------------------------------------------------------------------- video
-RANGE_RE = re.compile(r"bytes=(\d+)-(\d*)")
+RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 @app.get("/api/video")
@@ -97,14 +102,20 @@ def video(request: Request):
             _read(path, 0, size - 1), media_type=ctype,
             headers={"Content-Length": str(size), "Accept-Ranges": "bytes"})
 
-    m = RANGE_RE.match(rng)
-    if not m:
-        raise HTTPException(416, "bad range")
-    start = int(m.group(1))
-    end = int(m.group(2)) if m.group(2) else min(start + 4 * 1024 * 1024 - 1, size - 1)
+    unsatisfiable = HTTPException(416, "range not satisfiable",
+                                  headers={"Content-Range": f"bytes */{size}"})
+    m = RANGE_RE.fullmatch(rng.strip())
+    if not m or not any(m.groups()):
+        raise unsatisfiable
+    first, last = m.groups()
+    if not first:                                  # "bytes=-500": the last 500 bytes
+        start, end = max(size - int(last), 0), size - 1
+    else:
+        start = int(first)
+        end = int(last) if last else start + 4 * 1024 * 1024 - 1
     end = min(end, size - 1)
     if start > end:
-        raise HTTPException(416, "range out of bounds")
+        raise unsatisfiable
     return StreamingResponse(
         _read(path, start, end), status_code=206, media_type=ctype,
         headers={"Content-Range": f"bytes {start}-{end}/{size}",
@@ -196,98 +207,29 @@ def geojson(kind: str):
 
 
 # ------------------------------------------------------------------ websocket
-class Jobs:
-    """Pipeline runs, with progress pushed to every connected client.
-
-    This is the only place a socket earns its keep: a stage boundary is known
-    to the server and cannot be predicted by the client.
-    """
-
-    def __init__(self):
-        self.clients: set[WebSocket] = set()
-        self.current: dict | None = None
-
-    async def join(self, ws: WebSocket):
-        await ws.accept()
-        self.clients.add(ws)
-        await ws.send_json({"type": "hello", "job": self.current})
-
-    def leave(self, ws: WebSocket):
-        self.clients.discard(ws)
-
-    async def broadcast(self, msg: dict):
-        dead = []
-        for ws in list(self.clients):
-            try:
-                await ws.send_json(msg)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.leave(ws)
-
-    # Jobs are sandboxed to their own directory. A dashboard button must never
-    # be able to overwrite the analysis the dashboard is serving: a 20-second
-    # preview run writes the same filenames as a full run, and clicking it
-    # silently replaced a 6.5-minute result with a 20-second one.
-    JOB_OUTDIR = "output/_jobs"
-
-    def _sandbox(self, args: list[str]) -> list[str]:
-        out = [a for a in args]
-        if "--outdir" in out:
-            i = out.index("--outdir")
-            if i + 1 < len(out):
-                if not out[i + 1].startswith(self.JOB_OUTDIR):
-                    out[i + 1] = self.JOB_OUTDIR
-                return out
-        return out + ["--outdir", self.JOB_OUTDIR]
-
-    async def run(self, args: list[str]):
-        args = self._sandbox(args)
-        if self.current and self.current.get("state") == "running":
-            await self.broadcast({"type": "error",
-                                  "message": "a job is already running"})
-            return
-        self.current = {"state": "running", "args": args,
-                        "started": time.time(), "lines": []}
-        await self.broadcast({"type": "start", "job": self.current})
-        proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-u", "run.py", *args, cwd=str(ROOT),
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
-        assert proc.stdout is not None
-        while True:
-            raw = await proc.stdout.readline()
-            if not raw:
-                break
-            line = raw.decode(errors="ignore").rstrip()
-            if not line or "deprecated" in line:
-                continue
-            self.current["lines"].append(line)
-            await self.broadcast({"type": "log", "line": line})
-        rc = await proc.wait()
-        self.current["state"] = "done" if rc == 0 else "failed"
-        self.current["returncode"] = rc
-        await self.broadcast({"type": "end", "job": self.current})
-
-
-JOBS = Jobs()
+RUNNER = JobRunner()
 
 
 @app.websocket("/ws/jobs")
 async def ws_jobs(ws: WebSocket):
-    await JOBS.join(ws)
+    if not origin_allowed(ws):
+        await ws.close(code=1008)          # refused before the handshake completes
+        return
+    await RUNNER.join(ws)
     try:
         while True:
             msg = await ws.receive_json()
-            if msg.get("type") == "run":
-                args = msg.get("args") or ["--video", "Dataset_Video/Intersection_1080p.MP4",
-                                           "--preview", "20", "--no-render"]
-                asyncio.create_task(JOBS.run([str(a) for a in args]))
-            elif msg.get("type") == "ping":
+            kind = msg.get("type") if isinstance(msg, dict) else None
+            if kind == "run":
+                error = RUNNER.start(msg.get("job"))
+                if error:
+                    await ws.send_json({"type": "error", "message": error})
+            elif kind == "ping":
                 await ws.send_json({"type": "pong"})
-    except WebSocketDisconnect:
-        JOBS.leave(ws)
-    except Exception:
-        JOBS.leave(ws)
+    except (WebSocketDisconnect, ValueError):    # ValueError: the message was not JSON
+        pass
+    finally:
+        RUNNER.leave(ws)
 
 
 if __name__ == "__main__":

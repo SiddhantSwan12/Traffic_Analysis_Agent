@@ -5,18 +5,46 @@ from pathlib import Path
 import numpy as np
 
 
+PINNED_WEIGHTS = {
+    "mshamrai/yolov8s-visdrone": "996db9c3fbdf92ecdcf58411449a39232bfbcff6",
+    "mshamrai/yolov8m-visdrone": "d3d9012d9cba486d72972ec352eac054417ed01e",
+    "mshamrai/yolov8x-visdrone": "32ca8eff6df96e2356e2dd0cb2cc9dc5f466ce4d",
+}
+
+
+def pick_device(wanted: str, cuda: bool, mps: bool) -> str:
+    """Use what was asked for if it exists; "auto" takes the best available."""
+    kind = wanted.split(":")[0]
+    if kind == "auto":
+        return "cuda:0" if cuda else "mps" if mps else "cpu"
+    if (kind == "cuda" and not cuda) or (kind == "mps" and not mps):
+        print(f"  {wanted} is not available, using the CPU (much slower)")
+        return "cpu"
+    return wanted
+
+
 def resolve_weights(model: str) -> str:
-    """Accept a local .pt path or an HF repo id; return a local .pt path."""
+    """Accept a local .pt path, or an HF repo id with an optional @revision.
+
+    Loading a .pt file can run code it contains, so the models named in the docs
+    are pinned to one commit: a later change to someone else's repo cannot
+    change what runs here. Anything else is loaded as given - only use a source
+    you trust.
+    """
     p = Path(model)
     if p.suffix == ".pt" and p.exists():
         return str(p)
     from huggingface_hub import list_repo_files, hf_hub_download
-    files = [f for f in list_repo_files(model) if f.endswith(".pt")]
+    repo, _, revision = model.partition("@")
+    revision = revision or PINNED_WEIGHTS.get(repo)
+    if revision is None:
+        print(f"  warning: weights from '{repo}' are not pinned to a commit")
+    files = [f for f in list_repo_files(repo, revision=revision) if f.endswith(".pt")]
     if not files:
         raise FileNotFoundError(f"no .pt weights in HF repo '{model}'")
     # Prefer best.pt, then the shortest name (avoids last.pt / epoch*.pt).
     files.sort(key=lambda f: (f != "best.pt", len(f)))
-    return hf_hub_download(model, files[0])
+    return hf_hub_download(repo, files[0], revision=revision)
 
 
 def make_tiles(W: int, H: int, tile: int, overlap: int, max_object_px: int):
@@ -69,7 +97,8 @@ class TiledDetector:
         self.cfg = cfg
         weights = resolve_weights(cfg.model)
         self.model = YOLO(weights)
-        self.device = cfg.device if torch.cuda.is_available() else "cpu"
+        self.device = pick_device(cfg.device, torch.cuda.is_available(),
+                                  torch.backends.mps.is_available())
         self.half = bool(cfg.half) and self.device.startswith("cuda")
         self.model.to(self.device)
         self.names = dict(self.model.names)
@@ -106,8 +135,8 @@ class TiledDetector:
         self(frame)
 
     def __call__(self, frame: np.ndarray):
-        import torch
         """frame BGR -> (boxes Nx4 float32 xyxy, scores N, class_ids N)."""
+        import torch
         crops = [frame[t["y0"]:t["y1"], t["x0"]:t["x1"]] for t in self.tiles]
         res = self.model.predict(
             crops, imgsz=self.cfg.tile, conf=self.cfg.conf, iou=self.cfg.nms_iou,

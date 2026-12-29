@@ -1,4 +1,8 @@
-# Drone Traffic Detection & Tracking — FlytBase Visual Hackathon
+# Drone Traffic Detection & Tracking
+
+[![CI](https://github.com/SiddhantSwan12/Traffic_Analysis_Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/SiddhantSwan12/Traffic_Analysis_Agent/actions/workflows/ci.yml)
+
+*Built for the FlytBase Visual Hackathon.*
 
 Detects, classifies and tracks every road user in drone footage, holding a
 stable identity through occlusion, crossing paths and long dwell times.
@@ -30,6 +34,56 @@ results; running the pipeline on new footage needs the local setup below. See
 | ![Traffic flow: time-space diagram with one line per vehicle, coloured by speed](docs/screenshots/traffic-flow.jpg) | ![Findings: congestion origination and signal performance panels](docs/screenshots/findings.jpg) |
 | Time-space diagram, one line per vehicle | Where congestion began, and whether the junction behaves as signal-controlled |
 
+## Tracking accuracy
+
+The real footage has no hand-labelled ground truth, so accuracy is measured on
+synthetic drone scenes where every position is known. Each scene isolates one
+thing that breaks trackers. The frames are really drawn, so appearance matching
+and camera compensation work on pixels, and the detections carry the faults of a
+small-object detector: jitter, misses, weak scores, wrong classes, false alarms.
+
+```bash
+python -m benchmark.run        # 5 scenes x 4 seeds x 6 variants
+```
+
+| Variant | HOTA | IDF1 | MOTA | ID switches per clip |
+|---|---|---|---|---|
+| **Full tracker** | 0.798 | 0.931 | 0.879 | 1.9 |
+| No appearance | 0.793 | 0.923 | 0.878 | 3.4 |
+| No camera compensation | 0.787 | 0.921 | 0.878 | 1.9 |
+| No weak detections | 0.785 | 0.919 | 0.866 | 1.1 |
+| No re-identification | 0.796 | 0.928 | 0.879 | 1.9 |
+| IoU + Kalman only | 0.740 | 0.854 | 0.860 | 13.1 |
+
+HOTA per scene shows where each part earns its place:
+
+| Variant | crossing | occlusion | queue | moving camera | clutter |
+|---|---|---|---|---|---|
+| **Full tracker** | 0.812 | 0.852 | 0.851 | 0.821 | 0.653 |
+| No appearance | 0.807 | 0.849 | 0.851 | 0.805 | 0.654 |
+| No camera compensation | 0.812 | 0.852 | 0.851 | 0.768 | 0.653 |
+| No weak detections | 0.811 | 0.848 | 0.851 | 0.820 | 0.595 |
+| No re-identification | 0.812 | 0.844 | 0.851 | 0.821 | 0.653 |
+| IoU + Kalman only | 0.811 | 0.840 | 0.851 | 0.600 | 0.597 |
+
+What this says about the design:
+
+- **Camera compensation matters when the camera moves.** Without it, HOTA on the moving-camera
+  scene falls from 0.821 to 0.768.
+- **Weak detections matter when the detector is poor.** They lift the clutter
+  scene from 0.595 to 0.653 and do almost nothing elsewhere. They also cost a
+  few extra ID switches.
+- **Appearance and re-identification help only a little here.** Kalman
+  prediction already carries most vehicles through a crossing or a short
+  occlusion.
+
+The limits of the benchmark: vehicles are simple shapes on smooth paths, so these
+scores compare versions of this tracker. They do not predict accuracy on real
+video and cannot be compared with published results on VisDrone or MOT17. YOLO
+itself is not part of the test. The metric code gives the same HOTA, IDF1, MOTA
+and switch counts as [TrackEval](https://github.com/JonathonLuiten/TrackEval) on
+eleven sequences.
+
 ## What it produces
 
 | Output | Contents |
@@ -41,17 +95,31 @@ results; running the pipeline on new footage needs the local setup below. See
 
 ## Install
 
-```powershell
-pip install numpy pandas scipy opencv-python-headless pyarrow imageio-ffmpeg huggingface_hub ultralytics
+Python 3.11 or newer.
+
+```bash
+pip install -r requirements-detect.txt     # everything, including YOLO
+pip install -r requirements.txt            # analysis and dashboard only
+```
+
+For an NVIDIA card, install the matching torch build first:
+
+```bash
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 ```
 
 The `cu128` index matters: an RTX 50-series card is Blackwell (`sm_120`) and the
-default PyPI wheels do not carry kernels for it.
+default PyPI wheels do not carry kernels for it. The device is picked
+automatically (CUDA, then Apple GPU, then CPU); `--device` overrides it.
+
+YOLO weights come from Hugging Face, and loading a `.pt` file can run code inside
+it. The three models named in `vtrack/config.py` are therefore pinned to a fixed
+commit. For any other model, use a source you trust and pin it:
+`--model owner/repo@commit`.
 
 ## Run
 
-```powershell
+```bash
 # 20-second preview first - always. Judge quality before spending the full run.
 python run.py --video Dataset_Video/Intersection_1080p.MP4 --preview 20
 
@@ -76,11 +144,30 @@ occupancy grid — bigger objects claim space first, and a label that cannot fit
 without overlapping degrades to the bare ID and then to nothing, so dense
 clusters stay readable instead of turning into a pile of text.
 
-Verify the logic without a GPU or the real video:
+### Local dashboard
 
-```powershell
-python tests/test_pipeline.py
+```bash
+python dashboard/backend/main.py                      # API on 127.0.0.1:8000
+cd dashboard/frontend && npm ci && npm run dev        # http://localhost:3000
 ```
+
+The dashboard can start two jobs, a 20-second preview and an analytics re-run. A
+browser lets any website open a socket to localhost, so the server refuses other
+origins, checks the host name, and accepts only a job name, never arguments. Jobs
+write to `output/_jobs`, away from the results being shown.
+
+## Tests
+
+No GPU, model weights or footage needed:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They cover the geometry, kinematics, network and traffic-flow maths on scenes
+with known answers, the tracking benchmark, the full command line on a generated
+video, and the dashboard server.
 
 ## The 7 classes
 
@@ -130,19 +217,18 @@ decays to zero. No timeout applies while it remains visible.
 
 **Camera-motion compensation.** Even in a stationary hover the gimbal
 micro-corrects. Left uncompensated, the Kalman filter absorbs that drift as
-object velocity and mispredicts *every* box at once — the single biggest source
-of ID switches in dense top-down scenes. A RANSAC affine fit over background
+object velocity and mispredicts *every* box at once. A RANSAC affine fit over background
 optical flow (detections masked out) removes it each frame.
 
 ## Stationary vehicles
 
 A track is flagged `parked` and hidden only when **all four** hold: it has lived
 ≥ 3 s, moved above 0.7 m/s in < 5% of frames, has net displacement < 2.5 m, and
-total path length < 6 m.
+never covered more than 3 m within any 10-second window.
 
 Requiring all four is what separates *parked* from *waiting*. A car stopped at a
-red light for 90 s accumulates a large path length before and after the stop, so
-it stays visible with its identity intact — exactly what the brief asks for.
+red light for 90 s covers far more than that before and after the stop, so it
+stays visible with its identity intact — exactly what the brief asks for.
 
 Both motion measurements deliberately avoid frame-to-frame differencing. Box
 jitter is zero-mean, but taking `|difference|` first and averaging afterwards
@@ -188,7 +274,7 @@ Everything lives in `vtrack/config.py`.
 | Too many false positives | `post.min_track_len` ↑, `post.min_track_hits` ↑ |
 | IDs switch when vehicles cross | `track.w_appearance` ↑, `track.app_gate` ↓ |
 | IDs lost through long occlusion | `track.reid_max_age` ↑, `track.reid_dist` ↑ |
-| Waiting vehicles wrongly hidden | `post.parked_path_len_m` ↓, `post.parked_moving_frac` ↑ |
+| Waiting vehicles wrongly hidden | `post.parked_window_disp_m` ↓, `post.parked_moving_frac` ↑ |
 | Parked cars still showing | `post.parked_net_disp_m` ↑ |
 | Boxes look jittery | `post.smooth_window` ↑ |
 | Trails too long/short | `render.trail_frames` |
@@ -206,7 +292,9 @@ vtrack/postprocess.py  interpolation, smoothing, class vote, speed, parked
 vtrack/taxonomy.py     VisDrone -> 7 modes, metric scale model
 vtrack/telemetry.py    DJI .srt parsing
 vtrack/render.py       annotated video, piped straight to ffmpeg
-tests/test_pipeline.py synthetic checks, no GPU required
+benchmark/             tracking metrics, synthetic scenes, ablation
+dashboard/             FastAPI server and Next.js front end
+tests/                 no GPU, weights or footage required
 ```
 
 Rendering pipes raw frames into ffmpeg over stdin, so the multi-gigabyte

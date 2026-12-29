@@ -1,0 +1,9 @@
+# Analysis, rendering and the dashboard API. Enough to re-run everything after detection.
+numpy>=2.0,<3
+pandas>=2.2,<4
+scipy>=1.13,<2
+opencv-python-headless>=4.10,<6
+pyarrow>=17
+imageio-ffmpeg>=0.5
+fastapi>=0.115
+uvicorn[standard]>=0.30

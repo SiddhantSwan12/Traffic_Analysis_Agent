@@ -232,9 +232,8 @@ def save(df: pd.DataFrame, report: dict, paths: dict):
             "x1", "y1", "x2", "y2", "cx", "cy", "speed_kmh", "length_m",
             "parked", "interpolated"]
     out = df[cols].sort_values(["frame", "display_id"])
-    try:
-        out.to_parquet(paths["final"], index=False)
-    except Exception:
-        pass
+    # Let a failed write stop the run. Ignoring it left the previous run's table in
+    # place, and the dashboard served that as the new result.
+    out.to_parquet(paths["final"], index=False)
     out.to_csv(paths["csv"], index=False, float_format="%.3f")
     paths["report"].write_text(json.dumps(report, indent=2))
