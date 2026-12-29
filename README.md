@@ -5,6 +5,31 @@ stable identity through occlusion, crossing paths and long dwell times.
 Stationary vehicles are identified and suppressed. Output is an annotated
 H.264 video with persistent IDs and motion trails, plus a per-frame CSV.
 
+**Live demo: [traffic-analysis-agent.vercel.app](https://traffic-analysis-agent.vercel.app/)**
+
+[![Live video view: tracked road users with persistent IDs, speeds and motion trails](docs/screenshots/live-video.jpg)](https://traffic-analysis-agent.vercel.app/)
+
+## Dashboard
+
+The [live dashboard](https://traffic-analysis-agent.vercel.app/) lets you explore
+the finished analysis of a 6 min 39 s intersection capture. It shows existing
+results; running the pipeline on new footage needs the local setup below. See
+[DEPLOYMENT.md](DEPLOYMENT.md) for how it is hosted.
+
+**Overview** - headline metrics, traffic volume by approach and the strongest signals in the capture.
+
+![Overview: 947 road users tracked, 195 complete journeys, traffic volume chart](docs/screenshots/overview.jpg)
+
+| Network map | Analytics |
+|---|---|
+| ![Network map: movements between approaches drawn on a street map](docs/screenshots/network-map.jpg) | ![Analytics: origin-destination matrix, turning movements and modal split](docs/screenshots/analytics.jpg) |
+| Georeferenced movements, approaches and queues | Origin-destination matrix, turning movements, modal split |
+
+| Traffic flow | Findings |
+|---|---|
+| ![Traffic flow: time-space diagram with one line per vehicle, coloured by speed](docs/screenshots/traffic-flow.jpg) | ![Findings: congestion origination and signal performance panels](docs/screenshots/findings.jpg) |
+| Time-space diagram, one line per vehicle | Where congestion began, and whether the junction behaves as signal-controlled |
+
 ## What it produces
 
 | Output | Contents |

@@ -10,6 +10,7 @@ output_smoke/
 *.csv
 *.png
 *.jpg
+!docs/screenshots/*.jpg
 
 # Python
 __pycache__/
